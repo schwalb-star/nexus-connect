@@ -165,5 +165,8 @@ Die Android-App und das Dashboard wurden in der Entwicklungsumgebung gebaut und 
 
 ## Lizenz
 
-Die endgültige Open-Source-Lizenz ist noch nicht festgelegt.
-Bis zur ausdrücklichen Festlegung wird keine Lizenzdatei mitgeliefert.
+NEXUS CONNECT wird unter der MIT-Lizenz veröffentlicht.
+
+Copyright (c) 2026 Sven Schwalbach.
+
+Die vollständigen Lizenzbedingungen stehen in der Datei `LICENSE`.
