@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090d18">
+    <title>NEXUS CONNECT – Admin</title>
+    <link rel="stylesheet" href="/dashboard/style.css">
+</head>
+<body>
+    <div class="shell">
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-mark">N</div>
+                <div>
+                    <strong>NEXUS CONNECT</strong>
+                    <span>CONTROL CENTER</span>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <div class="theme-control">
+                    <label for="themeSelect">DARSTELLUNG</label>
+                    <select id="themeSelect" aria-label="Dashboard-Theme auswählen">
+                        <option value="dark">Dark</option>
+                        <option value="light">Light</option>
+                        <option value="nexus">NEXUS</option>
+                    </select>
+                </div>
+                <div class="connection">
+                    <span class="dot"></span>
+                    <span id="connectionText">Verbindung wird geprüft</span>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <section id="loginPanel" class="login-panel">
+                <div class="eyebrow">SECURE ADMIN ACCESS</div>
+                <h1>Willkommen zurück.</h1>
+                <p>Melde dich an, um deine registrierten Geräte zu verwalten.</p>
+
+                <form id="loginForm">
+                    <label for="password">Admin-Passwort</label>
+                    <input id="password" type="password"
+                           autocomplete="current-password"
+                           minlength="1" maxlength="256" required>
+                    <button type="submit" id="loginButton">Sicher anmelden</button>
+                </form>
+                <div id="loginMessage" class="message" role="status"></div>
+            </section>
+
+            <section id="dashboardPanel" hidden>
+                <div class="heading">
+                    <div>
+                        <div class="eyebrow">ADMINISTRATION</div>
+                        <h1>Geräteverwaltung</h1>
+                        <p>Übersicht deiner verbundenen Geräte.</p>
+                    </div>
+                    <button id="refreshButton" class="secondary">Aktualisieren</button>
+                </div>
+
+                <div class="stats">
+                    <article class="stat">
+                        <span>Registrierte Geräte</span>
+                        <strong id="totalDevices">–</strong>
+                    </article>
+                    <article class="stat">
+                        <span>Aktive Geräte</span>
+                        <strong id="activeDevices">–</strong>
+                    </article>
+                    <article class="stat">
+                        <span>Widerrufen</span>
+                        <strong id="revokedDevices">–</strong>
+                    </article>
+                </div>
+
+                <section class="system-overview-section">
+                    <div class="section-title">
+                        <div>
+                            <div class="eyebrow">SYSTEMSTATUS</div>
+                            <h2>NEXUS CONNECT – Systemübersicht</h2>
+                        </div>
+                        <button id="refreshSystemButton" class="secondary"
+                                type="button">Aktualisieren</button>
+                    </div>
+
+                    <div id="systemOverviewMessage" class="message"
+                         role="status" aria-live="polite">
+                        Systemdaten werden geladen …
+                    </div>
+
+                    <div class="system-group">
+                        <div class="system-group-heading">SERVERSTATUS</div>
+                        <div class="system-overview-grid system-grid-server">
+                            <article class="system-stat">
+                                <span>Backend</span>
+                                <strong id="systemBackendStatus">–</strong>
+                                <small id="systemBackendVersion">Version –</small>
+                            </article>
+                            <article class="system-stat">
+                                <span>Datenbank</span>
+                                <strong id="systemDatabaseStatus">–</strong>
+                                <small>SQLite-Integritätsprüfung</small>
+                            </article>
+                            <article class="system-stat">
+                                <span>Systemlaufzeit</span>
+                                <strong id="systemUptime">–</strong>
+                                <small>Seit letztem Systemstart</small>
+                            </article>
+                        </div>
+                    </div>
+
+                    <div class="system-group">
+                        <div class="system-group-heading">GERÄTE UND DATEIEN</div>
+                        <div class="system-overview-grid system-grid-resources">
+                            <article class="system-stat">
+                                <span>Registrierte Geräte</span>
+                                <strong id="systemDeviceTotal">–</strong>
+                                <small id="systemDeviceBreakdown">–</small>
+                            </article>
+                            <article class="system-stat">
+                                <span>Gespeicherte Dateien</span>
+                                <strong id="systemFileTotal">–</strong>
+                                <small id="systemFileSize">Gesamtgröße: –</small>
+                            </article>
+                        </div>
+                    </div>
+
+                    <div class="system-group">
+                        <div class="system-group-heading">SPEICHER UND LEISTUNG</div>
+                        <div class="system-overview-grid system-grid-performance">
+                            <article class="system-stat">
+                                <span>Speicher belegt</span>
+                                <strong id="systemStorageUsed">–</strong>
+                                <small id="systemStorageTotal">Gesamt: –</small>
+                            </article>
+                            <article class="system-stat">
+                                <span>Speicher frei</span>
+                                <strong id="systemStorageFree">–</strong>
+                                <small>Verfügbarer Dateisystemspeicher</small>
+                            </article>
+                            <article class="system-stat">
+                                <span>API-Antwortzeit</span>
+                                <strong id="systemApiResponseTime">–</strong>
+                                <small>Dashboard-Anfrage inklusive Netzwerk</small>
+                            </article>
+                        </div>
+
+                        <div class="storage-progress-card">
+                            <div class="storage-progress-heading">
+                                <span>GESAMTAUSLASTUNG</span>
+                                <strong id="systemStoragePercent">–</strong>
+                            </div>
+                            <div
+                                class="storage-progress-track"
+                                id="systemStorageProgress"
+                                role="progressbar"
+                                aria-label="Speicherauslastung"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                                aria-valuenow="0"
+                            >
+                                <div
+                                    class="storage-progress-fill"
+                                    id="systemStorageProgressFill"
+                                ></div>
+                            </div>
+                            <small id="systemStorageProgressText">
+                                Speicherbelegung wird geladen …
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="system-last-activity">
+                        <span>LETZTE PROTOKOLLIERTE AKTIVITÄT</span>
+                        <strong id="systemLatestActivity">–</strong>
+                    </div>
+                </section>
+
+                <section class="pairing-section">
+                    <div class="eyebrow">GERÄTEVERBINDUNG</div>
+                    <h2>Neues Gerät koppeln</h2>
+                    <p>Erzeuge einen einmaligen Code. Er ist fünf Minuten gültig.</p>
+                    <button id="createPairingButton" type="button">
+                        Neuen Pairing-Code erstellen
+                    </button>
+                    <div id="pairingMessage" class="message" role="status"
+                         aria-live="polite"></div>
+                    <div id="pairingResult" class="pairing-result" hidden>
+                        <label for="pairingCode">Einmaliger Pairing-Code</label>
+                        <code id="pairingCode"></code>
+                        <p id="pairingExpiry"></p>
+                        <button id="copyPairingButton" class="secondary"
+                                type="button">Code kopieren</button>
+                    </div>
+                </section>
+
+                <section class="device-section">
+                    <div class="section-title">
+                        <h2>Registrierte Geräte</h2>
+                        <span id="lastUpdated">Noch nicht geladen</span>
+                    </div>
+                    <div id="deviceList" class="device-list">
+                        <div class="empty">Geräte werden geladen …</div>
+                    </div>
+                </section>
+
+                <section class="location-section">
+                    <div class="section-title">
+                        <div>
+                            <div class="eyebrow">STANDORTVERWALTUNG</div>
+                            <h2>Freigegebener Gerätestandort</h2>
+                        </div>
+                    </div>
+
+                    <p class="location-description">
+                        Wähle ein aktives Gerät aus. Der Standort wird nur
+                        angezeigt, wenn er zuvor ausdrücklich über die
+                        Android-App übermittelt wurde.
+                    </p>
+
+                    <div class="location-controls">
+                        <div class="location-device-picker">
+                            <label for="locationDeviceSelect">Gerät auswählen</label>
+                            <select id="locationDeviceSelect">
+                                <option value="">Bitte Gerät auswählen</option>
+                            </select>
+                        </div>
+                        <button id="refreshLocationButton"
+                                type="button" disabled>
+                            Standort laden
+                        </button>
+                        <button id="deleteLocationButton"
+                                class="danger-outline"
+                                type="button" disabled>
+                            Standort löschen
+                        </button>
+                    </div>
+
+                    <div id="locationMessage" class="location-message"
+                         role="status" aria-live="polite">
+                        Noch kein Gerät ausgewählt.
+                    </div>
+
+                    <div id="locationDetails" class="location-details" hidden>
+                        <div class="location-data-grid">
+                            <div class="location-data">
+                                <span>Breitengrad</span>
+                                <strong id="locationLatitude">–</strong>
+                            </div>
+                            <div class="location-data">
+                                <span>Längengrad</span>
+                                <strong id="locationLongitude">–</strong>
+                            </div>
+                            <div class="location-data">
+                                <span>Genauigkeit</span>
+                                <strong id="locationAccuracy">–</strong>
+                            </div>
+                            <div class="location-data">
+                                <span>Aufgenommen</span>
+                                <strong id="locationCapturedAt">–</strong>
+                            </div>
+                        </div>
+
+                        <div class="location-map-heading">
+                            <strong>Standortkarte</strong>
+                            <a id="locationMapLink" href="#"
+                               target="_blank" rel="noopener noreferrer">
+                                In OpenStreetMap öffnen
+                            </a>
+                        </div>
+                        <iframe id="locationMap"
+                                class="location-map"
+                                title="Karte des freigegebenen Gerätestandorts"
+                                loading="lazy"
+                                referrerpolicy="no-referrer"
+                                hidden></iframe>
+                    </div>
+                </section>
+
+                <section class="file-section">
+                    <div class="section-title">
+                        <div>
+                            <div class="eyebrow">DATEIVERWALTUNG</div>
+                            <h2>Gespeicherte Dateien</h2>
+                        </div>
+                        <button id="refreshFilesButton"
+                                class="secondary" type="button">
+                            Dateien aktualisieren
+                        </button>
+                    </div>
+
+                    <div class="admin-upload">
+                        <label for="adminFileInput">Datei vom Computer auswählen</label>
+                        <div class="admin-upload-controls">
+                            <input
+                                id="adminFileInput"
+                                type="file"
+                                accept=".pdf,.txt,.csv,.jpg,.jpeg,.png,.webp,.mp4,.mov,.webm"
+                            >
+                            <button
+                                id="adminUploadButton"
+                                type="button"
+                            >Datei hochladen</button>
+                        </div>
+                        <p class="upload-hint">Maximal 100 MB pro Datei.</p>
+                    </div>
+
+                    <div class="file-summary">
+                        <span>Gesamtzahl der Dateien</span>
+                        <strong id="totalFiles">–</strong>
+                        <span id="totalFileSize">Speicherplatz: –</span>
+                    </div>
+
+                    <div id="fileMessage" class="message"
+                         role="status" aria-live="polite"></div>
+
+                    <div id="fileList" class="file-list">
+                        <div class="empty">
+                            Dateien werden geladen …
+                        </div>
+                    </div>
+                </section>
+
+                <section class="activity-section">
+                    <div class="section-heading">
+                        <div>
+                            <h2>Aktivitätenprotokoll</h2>
+                            <p>Nachvollziehbare Ereignisse im NEXUS CONNECT System</p>
+                        </div>
+                        <button
+                            id="refreshActivityButton"
+                            class="secondary"
+                            type="button"
+                        >
+                            Aktualisieren
+                        </button>
+                    </div>
+
+                    <div id="activityMessage"
+                         class="message"
+                         role="status"
+                         aria-live="polite"></div>
+
+                    <div id="activityCount" class="activity-count">
+                        Aktivitäten werden geladen …
+                    </div>
+
+                    <div id="activityList" class="activity-list">
+                        <div class="empty">
+                            Aktivitäten werden geladen …
+                        </div>
+                    </div>
+                </section>
+
+                <div class="footer-actions">
+                    <span>Admin-Sitzung · 30 Minuten</span>
+                    <button id="logoutButton" class="danger-outline">Abmelden</button>
+                </div>
+            </section>
+        </main>
+
+        <footer>NEXUS CORE · PRIVATE NETWORK · SECURE ACCESS</footer>
+    </div>
+
+    <script src="/dashboard/app.js" defer></script>
+</body>
+</html>
