@@ -1345,6 +1345,109 @@ async def download_file(
         filename=row["original_name"],
     )
 
+@app.delete("/files/{file_id}")
+async def device_delete_file(
+    file_id: int,
+    authorization: str | None = Header(default=None),
+):
+    if file_id <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Ungültige Datei-ID.",
+        )
+
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Geräteauthentifizierung erforderlich.",
+        )
+
+    device = authenticate_device(authorization[7:].strip())
+    if device is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Ungültiges oder widerrufenes Gerätetoken.",
+        )
+
+    temporary_path = None
+    file_path = None
+
+    try:
+        with database_connection() as connection:
+            row = connection.execute(
+                """
+                SELECT original_name, stored_name
+                FROM uploads
+                WHERE id = ? AND device_id = ?
+                """,
+                (file_id, device["device_id"]),
+            ).fetchone()
+
+            if row is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Datei nicht gefunden.",
+                )
+
+            file_path = resolve_upload_path(row["stored_name"])
+
+            if not file_path.is_file():
+                raise HTTPException(
+                    status_code=404,
+                    detail="Datei ist nicht verfügbar.",
+                )
+
+            temporary_path = file_path.with_name(
+                f".{file_path.name}.deleting-{uuid.uuid4().hex}"
+            )
+            file_path.rename(temporary_path)
+
+            record_activity(
+                connection,
+                event_type="file_deleted",
+                actor_type="device",
+                device_id=device["device_id"],
+                device_name=device["device_name"],
+                file_id=file_id,
+                file_name=row["original_name"],
+            )
+
+            connection.execute(
+                """
+                DELETE FROM uploads
+                WHERE id = ? AND device_id = ?
+                """,
+                (file_id, device["device_id"]),
+            )
+
+    except Exception:
+        if (
+            temporary_path is not None
+            and temporary_path.exists()
+            and file_path is not None
+        ):
+            try:
+                temporary_path.rename(file_path)
+            except OSError as restore_error:
+                raise RuntimeError(
+                    "Die Löschung ist fehlgeschlagen und "
+                    "die Datei konnte nicht wiederhergestellt werden."
+                ) from restore_error
+        raise
+
+    if temporary_path is not None and temporary_path.exists():
+        try:
+            temporary_path.unlink()
+        except OSError:
+            pass
+
+    return {
+        "success": True,
+        "file_id": file_id,
+        "message": "Datei gelöscht.",
+    }
+
+
 # Statisches NEXUS CONNECT Admin-Dashboard
 DASHBOARD_DIR = Path(__file__).resolve().parents[2] / "dashboard" / "public"
 

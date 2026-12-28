@@ -187,3 +187,91 @@ def test_admin_can_delete_uploaded_file(client):
     assert listing_after.json()["count"] == 0
 
     assert list(main.UPLOAD_DIR.iterdir()) == []
+
+
+def test_device_can_delete_own_file(client):
+    device = register_device(client)
+    upload = upload_device_file(client, device["token"])
+
+    assert upload.status_code == 200
+    file_id = upload.json()["file_id"]
+
+    response = client.delete(
+        f"/files/{file_id}",
+        headers={"Authorization": f"Bearer {device['token']}"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["success"] is True
+
+    listing = client.get(
+        "/files",
+        headers={"Authorization": f"Bearer {device['token']}"},
+    )
+    assert listing.status_code == 200
+    assert listing.json()["count"] == 0
+    assert list(main.UPLOAD_DIR.iterdir()) == []
+
+    with main.database_connection() as connection:
+        row = connection.execute(
+            "SELECT id FROM uploads WHERE id = ?",
+            (file_id,),
+        ).fetchone()
+        activity = connection.execute(
+            """
+            SELECT event_type, actor_type, device_id, file_id
+            FROM activity_log
+            WHERE file_id = ?
+            ORDER BY id DESC
+            LIMIT 1
+            """,
+            (file_id,),
+        ).fetchone()
+
+    assert row is None
+    assert activity is not None
+    assert activity["event_type"] == "file_deleted"
+    assert activity["actor_type"] == "device"
+    assert activity["device_id"] == device["device_id"]
+    assert activity["file_id"] == file_id
+
+
+def test_device_cannot_delete_another_devices_file(client):
+    first = register_device(client, "DEVICE ONE")
+    second = register_device(client, "DEVICE TWO")
+
+    upload = upload_device_file(client, first["token"])
+    assert upload.status_code == 200
+    file_id = upload.json()["file_id"]
+
+    response = client.delete(
+        f"/files/{file_id}",
+        headers={"Authorization": f"Bearer {second['token']}"},
+    )
+
+    assert response.status_code == 404
+
+    listing = client.get(
+        "/files",
+        headers={"Authorization": f"Bearer {first['token']}"},
+    )
+    assert listing.status_code == 200
+    assert listing.json()["count"] == 1
+    assert len(list(main.UPLOAD_DIR.iterdir())) == 1
+
+
+def test_device_delete_requires_valid_authentication(client):
+    response = client.delete("/files/1")
+    assert response.status_code == 401
+
+    response = client.delete(
+        "/files/1",
+        headers={"Authorization": "Bearer invalid-token"},
+    )
+    assert response.status_code == 401
+
+    response = client.delete(
+        "/files/0",
+        headers={"Authorization": "Bearer invalid-token"},
+    )
+    assert response.status_code == 400
