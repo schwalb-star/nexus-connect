@@ -464,7 +464,7 @@ ALLOWED_EXTENSIONS = {
 
 
 # Ausschließlich für authentifizierte Administratoren
-def resolve_admin_upload_path(stored_name: str) -> Path:
+def resolve_upload_path(stored_name: str) -> Path:
     storage_dir = UPLOAD_DIR.resolve()
     candidate = storage_dir / stored_name
 
@@ -716,7 +716,7 @@ async def admin_download_file(
             detail="Datei nicht gefunden.",
         )
 
-    file_path = resolve_admin_upload_path(row["stored_name"])
+    file_path = resolve_upload_path(row["stored_name"])
 
     if not file_path.is_file():
         raise HTTPException(
@@ -789,7 +789,7 @@ async def create_admin_stream_ticket(
             detail="Diese Datei ist kein unterstütztes Video.",
         )
 
-    file_path = resolve_admin_upload_path(row["stored_name"])
+    file_path = resolve_upload_path(row["stored_name"])
 
     if not file_path.is_file():
         raise HTTPException(
@@ -873,7 +873,7 @@ async def admin_stream_file(
             detail="Diese Datei ist kein unterstütztes Video.",
         )
 
-    file_path = resolve_admin_upload_path(row["stored_name"])
+    file_path = resolve_upload_path(row["stored_name"])
 
     if not file_path.is_file():
         raise HTTPException(
@@ -931,7 +931,7 @@ async def admin_delete_file(
                     detail="Datei nicht gefunden.",
                 )
 
-            file_path = resolve_admin_upload_path(row["stored_name"])
+            file_path = resolve_upload_path(row["stored_name"])
 
             if file_path.exists():
                 if not file_path.is_file():
@@ -1318,10 +1318,12 @@ async def download_file(
             detail="Datei nicht gefunden.",
         )
 
-    storage_dir = (Path(__file__).resolve().parents[2] / "storage").resolve()
-    file_path = (storage_dir / row["stored_name"]).resolve()
+    try:
+        file_path = resolve_upload_path(row["stored_name"])
+    except HTTPException:
+        raise HTTPException(status_code=404, detail="Datei ist nicht verfügbar.")
 
-    if file_path.parent != storage_dir or not file_path.is_file():
+    if not file_path.is_file():
         raise HTTPException(
             status_code=404,
             detail="Datei ist nicht verfügbar.",
